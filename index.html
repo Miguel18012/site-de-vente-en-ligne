@@ -1,0 +1,585 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Liste de Produits</title>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+
+<style>
+ :root {
+    --couleur-principale: #c73a0f;   
+    --couleur-fond:       #fcf8f6;  
+    --couleur-carte:      #ffffff;   
+    --couleur-texte:      #260f08;   
+    --couleur-muted:      #ad8a85;   
+    --couleur-bordure:    #f5ebe7;   
+    --couleur-succes:     #1ea575;   
+    --rayon-carte:        12px;
+    --rayon-bouton:       999px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Red Hat Text', sans-serif;
+    background: var(--couleur-fond);
+    min-height: 100vh;
+    padding: 40px 20px;
+  }
+
+  h1 {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: var(--couleur-texte);
+    margin-bottom: 32px;
+  }
+
+  .layout {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    gap: 32px;
+    align-items: start;
+  }
+
+  .grille-produits {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+  }
+
+  .carte-produit { position: relative; }
+
+  .carte-img {
+    position: relative;
+    border-radius: var(--rayon-carte);
+    overflow: hidden;
+    margin-bottom: 36px;
+  }
+
+  .carte-img.selectionne { outline: 3px solid var(--couleur-principale); }
+
+  .carte-img img {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    display: block;
+  }
+
+  .btn-ajouter {
+    position: absolute;
+    bottom: -20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: white;
+    border: 1.5px solid var(--couleur-muted);
+    border-radius: var(--rayon-bouton);
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    font-family: 'Red Hat Text', sans-serif;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--couleur-texte);
+    white-space: nowrap;
+    transition: all 0.2s;
+  }
+  .btn-ajouter:hover { border-color: var(--couleur-principale); color: var(--couleur-principale); }
+
+  .btn-quantite {
+    position: absolute;
+    bottom: -20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--couleur-principale);
+    border-radius: var(--rayon-bouton);
+    padding: 12px 16px;
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 160px;
+  }
+  .btn-quantite.visible { display: flex; }
+
+  .cercle-qty {
+    width: 20px; height: 20px;
+    border: 1.5px solid white;
+    border-radius: 50%;
+    background: transparent;
+    color: white;
+    font-size: 1rem;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s;
+    flex-shrink: 0;
+    font-weight: 700;
+  }
+  .cercle-qty:hover { background: white; color: var(--couleur-principale); }
+
+  .nb-qty { color: white; font-weight: 700; font-size: 0.875rem; font-family: 'Red Hat Text', sans-serif; }
+
+  .prod-categorie { font-size: 0.8rem; color: var(--couleur-muted); margin-bottom: 4px; }
+  .prod-nom       { font-size: 0.95rem; font-weight: 600; color: var(--couleur-texte); margin-bottom: 4px; }
+  .prod-prix      { font-size: 1rem; font-weight: 700; color: var(--couleur-principale); }
+
+  .panneau-panier {
+    background: var(--couleur-carte);
+    border-radius: 16px;
+    padding: 28px;
+    position: sticky;
+    top: 20px;
+  }
+
+  .panneau-panier h2 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--couleur-principale);
+    margin-bottom: 24px;
+  }
+
+  .panier-vide { text-align: center; padding: 24px 0; }
+  .panier-vide p { font-size: 0.875rem; font-weight: 600; color: var(--couleur-muted); margin-top: 12px; }
+
+  .liste-panier { display: flex; flex-direction: column; gap: 16px; }
+
+  .article-panier {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--couleur-bordure);
+  }
+
+  .article-nom   { font-size: 0.875rem; font-weight: 600; color: var(--couleur-texte); margin-bottom: 4px; }
+  .article-sub   { display: flex; gap: 8px; align-items: center; font-size: 0.8rem; }
+  .article-qty   { font-weight: 700; color: var(--couleur-principale); }
+  .article-unit  { color: var(--couleur-muted); }
+  .article-total { font-weight: 600; color: var(--couleur-muted); }
+
+  .btn-supprimer {
+    width: 20px; height: 20px;
+    border: 1.5px solid var(--couleur-muted);
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: border-color 0.2s;
+    flex-shrink: 0;
+    margin-left: 8px;
+  }
+  .btn-supprimer:hover { border-color: var(--couleur-texte); }
+
+  .total-commande {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 20px 0;
+  }
+  .total-label   { font-size: 0.875rem; color: var(--couleur-texte); }
+  .total-montant { font-size: 1.5rem; font-weight: 700; color: var(--couleur-texte); }
+
+  .banniere-carbon {
+    background: var(--couleur-bordure);
+    border-radius: 8px;
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.8rem;
+    color: var(--couleur-texte);
+    margin-bottom: 20px;
+  }
+
+  .btn-confirmer {
+    width: 100%;
+    background: var(--couleur-principale);
+    color: white;
+    border: none;
+    border-radius: var(--rayon-bouton);
+    padding: 16px;
+    font-family: 'Red Hat Text', sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .btn-confirmer:hover { background: var(--couleur-texte); }
+
+  .fond-modal {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 100;
+    justify-content: center;
+    align-items: flex-end;
+  }
+  .fond-modal.visible { display: flex; }
+
+  @media (min-width: 600px) { .fond-modal { align-items: center; } }
+
+  .modal {
+    background: white;
+    border-radius: 16px 16px 0 0;
+    padding: 40px 32px 32px;
+    width: 100%;
+    max-width: 560px;
+    animation: glisser 0.3s ease;
+  }
+  @media (min-width: 600px) { .modal { border-radius: 16px; } }
+
+  @keyframes glisser {
+    from { transform: translateY(60px); opacity: 0; }
+    to   { transform: translateY(0);    opacity: 1; }
+  }
+
+  .modal h2 { font-size: 2rem; font-weight: 700; color: var(--couleur-texte); line-height: 1.1; margin: 16px 0 8px; }
+  .modal > p { font-size: 0.875rem; color: var(--couleur-muted); margin-bottom: 24px; }
+
+  .modal-articles { background: var(--couleur-fond); border-radius: 8px; padding: 20px; margin-bottom: 24px; }
+
+  .modal-article {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--couleur-bordure);
+  }
+  .modal-article:last-of-type { border-bottom: none; }
+
+  .modal-article img {
+    width: 48px; height: 48px;
+    border-radius: 4px; object-fit: cover;
+    margin-right: 12px; flex-shrink: 0;
+  }
+
+  .modal-article-nom   { font-size: 0.875rem; font-weight: 600; color: var(--couleur-texte); }
+  .modal-article-sub   { font-size: 0.8rem; color: var(--couleur-muted); margin-top: 2px; }
+  .modal-article-qty   { font-weight: 700; color: var(--couleur-principale); margin-right: 8px; }
+  .modal-article-prix  { font-weight: 600; color: var(--couleur-muted); }
+  .modal-article-total { font-size: 1rem; font-weight: 700; color: var(--couleur-texte); }
+  .modal-gauche        { display: flex; align-items: center; }
+
+  .modal-total {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 16px;
+    border-top: 1px solid var(--couleur-bordure);
+    margin-top: 4px;
+  }
+  .modal-total-label   { font-size: 0.875rem; color: var(--couleur-texte); }
+  .modal-total-montant { font-size: 1.5rem; font-weight: 700; color: var(--couleur-texte); }
+
+  .btn-nouvelle-commande {
+    width: 100%;
+    background: var(--couleur-principale);
+    color: white;
+    border: none;
+    border-radius: var(--rayon-bouton);
+    padding: 16px;
+    font-family: 'Red Hat Text', sans-serif;
+    font-size: 1rem; font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .btn-nouvelle-commande:hover { background: var(--couleur-texte); }
+
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    .grille-produits { grid-template-columns: repeat(2, 1fr); }
+    .panneau-panier { position: static; }
+  }
+  @media (max-width: 500px) {
+    .grille-produits { grid-template-columns: 1fr; }
+    h1 { font-size: 1.8rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="layout">
+  <div>
+    <h1>Desserts</h1>
+    <div class="grille-produits" id="grilleProduits"></div>
+  </div>
+
+  <aside class="panneau-panier">
+    <h2>Votre Panier (<span id="nbArticles">0</span>)</h2>
+
+    <div class="panier-vide" id="panierVide">
+      <svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" fill="none" viewBox="0 0 128 128">
+        <circle cx="64" cy="64" r="64" fill="#260F08" fill-opacity=".08"/>
+        <path fill="#AD8A85" d="M52 70c9.941 0 18-8.059 18-18S61.941 34 52 34s-18 8.059-18 18 8.059 18 18 18Zm0-28c5.514 0 10 4.486 10 10s-4.486 10-10 10-10-4.486-10-10 4.486-10 10-10Zm0 32c-12.012 0-36 6.016-36 18v6h72v-6c0-11.984-23.988-18-36-18Zm26 16H26v-1.938C26.908 84.628 40.652 80 52 80s25.092 4.628 26 6.062V90Zm16-38h-8v-8h-8v8h-8v8h8v8h8v-8h8v-8Z"/>
+      </svg>
+      <p>Vos articles ajoutés apparaîtront ici</p>
+    </div>
+
+    <div id="contenuPanier" style="display:none">
+      <div class="liste-panier" id="listePanier"></div>
+      <div class="total-commande">
+        <span class="total-label">Total Commande</span>
+        <span class="total-montant" id="totalCommande">0,00 €</span>
+      </div>
+      <div class="banniere-carbon">
+        <svg width="21" height="20" fill="none"><path d="M10.5 0C4.98 0 .5 4.48.5 10s4.48 10 10 10 10-4.48 10-10S16.02 0 10.5 0Zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8Zm-.75-13h1.5v6h-1.5V5Zm0 8h1.5v1.5h-1.5V13Z" fill="#1EA575"/></svg>
+        <img src="1.JPG" alt="">
+        Livraison <strong>&nbsp;neutre en carbone&nbsp;</strong>
+      </div>
+      <button class="btn-confirmer" onclick="afficherModal()">Confirmer la Commande</button>
+    </div>
+  </aside>
+</div>
+
+<div class="fond-modal" id="fondModal">
+  <div class="modal">
+    <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="none">
+      <path fill="#1EA575" d="M21 32.121 13.5 24.617l1.415-1.413L21 29.293l12.59-12.586 1.413 1.414L21 32.121Z"/>
+      <path fill="#1EA575" d="M24 3C12.402 3 3 12.402 3 24s9.402 21 21 21 21-9.402 21-21S35.598 3 24 3Zm0 40C13.748 43 5 34.252 5 24S13.748 5 24 5s19 8.748 19 19-8.748 19-19 19Z"/>
+    </svg>
+    <h2>Commande<br>Confirmée</h2>
+    <p>Nous espérons que vous apprécierez !</p>
+    <div class="modal-articles" id="modalArticles"></div>
+    <button class="btn-nouvelle-commande" onclick="nouvelleCommande()">Nouvelle Commande</button>
+  </div>
+</div>
+
+<script>
+const PRODUITS = [
+  {
+    id: 1,
+    categorie: "Ndole",
+    nom: "Ndole Plantain Mure",
+    prix: 2000,
+    image:  "file:///C:/Users/BRANDON/Desktop/Nouveau%20dossier/4.JPG"
+  },
+  {
+    id: 2,
+    categorie: "Riz",
+    nom: "Riz Cantonne Au Poulet",
+    prix: 1500,
+    image:  "file:///C:/Users/BRANDON/Desktop/Nouveau%20dossier/3.JPG"
+  },
+  {
+    id: 3,
+    categorie: "Taro",
+    nom: "Taro + Harricot",
+    prix: 500,
+   image:  "file:///C:/Users/BRANDON/Desktop/Nouveau%20dossier/2.JPG"
+    
+  },
+  {
+    id: 4,
+    categorie: "Legume",
+    nom: "Macabo Au Legume",
+    prix: 1500,
+    image:  "file:///C:/Users/BRANDON/Desktop/Nouveau%20dossier/5.JPG"
+  },
+  {
+    id: 5,
+    categorie: "Piler",
+    nom: "Piler Pomme de terre",
+    prix: 2500,
+    image:  "file:///C:/Users/BRANDON/Desktop/Nouveau%20dossier/6.JPG"
+  },
+  {
+    id: 6,
+    categorie: "Plantain mure",
+    nom: "Harricot + Plantain",
+    prix: 700,
+    image:  "file:///C:/Users/BRANDON/Desktop/Nouveau%20dossier/7.JPG"
+  },
+  {
+    id: 7,
+    categorie: "Mbongo",
+    nom: "Mbongo Tchoby",
+    prix: 3000,
+    image:  "file:///C:/Users/BRANDON/Desktop/Nouveau%20dossier/8.JPG"
+  },
+  {
+    id: 8,
+    categorie: "Sauce jaune",
+    nom: "Taro + Sauce Jaune ",
+    prix: 2000,
+    image:  "file:///C:/Users/BRANDON/Desktop/Nouveau%20dossier/1.JPG"
+  },
+  {
+    id: 9,
+    categorie: "mèt",
+    nom: "Pistache + Batton De Manioc",
+    prix: 1500,
+     image:  "file:///C:/Users/BRANDON/Desktop/Nouveau%20dossier/9.JPG"
+  }
+];
+
+
+const CONFIG = {
+  titre:         "MENU DU JOUR",   
+  devise:        "FCFA",          
+  texteAjouter:  "Ajouter",    
+};
+
+let panier = {};
+
+function formaterPrix(montant) {
+  return montant.toFixed(2).replace('.', ',') + ' ' + CONFIG.devise;
+}
+
+function afficherProduits() {
+  document.querySelector('h1').textContent = CONFIG.titre;
+  const grille = document.getElementById('grilleProduits');
+  grille.innerHTML = PRODUITS.map(p => `
+    <div class="carte-produit">
+      <div class="carte-img ${panier[p.id] ? 'selectionne' : ''}" id="img_${p.id}">
+        <img src="${p.image}" alt="${p.nom}">
+        <button class="btn-ajouter" id="btnAjouter_${p.id}"
+          onclick="ajouterAuPanier(${p.id})"
+          style="${panier[p.id] ? 'display:none' : ''}">
+          <svg width="21" height="20" fill="none"><path d="M19.5 9.25h-8.75V.5h-1.5v8.75H.5v1.5h8.75v8.75h1.5v-8.75h8.75v-1.5Z" fill="#C73A0F"/></svg>
+          ${CONFIG.texteAjouter}
+        </button>
+        <div class="btn-quantite ${panier[p.id] ? 'visible' : ''}" id="btnQty_${p.id}">
+          <button class="cercle-qty" onclick="changerQty(${p.id}, -1)">−</button>
+          <span class="nb-qty" id="qty_${p.id}">${panier[p.id] || 0}</span>
+          <button class="cercle-qty" onclick="changerQty(${p.id}, 1)">+</button>
+        </div>
+      </div>
+      <p class="prod-categorie">${p.categorie}</p>
+      <p class="prod-nom">${p.nom}</p>
+      <p class="prod-prix">${formaterPrix(p.prix)}</p>
+    </div>
+  `).join('');
+}
+
+function ajouterAuPanier(id) {
+  panier[id] = 1;
+  mettreAJourProduitUI(id);
+  afficherPanier();
+}
+
+function changerQty(id, delta) {
+  panier[id] = (panier[id] || 0) + delta;
+  if (panier[id] <= 0) delete panier[id];
+  mettreAJourProduitUI(id);
+  afficherPanier();
+}
+
+function supprimerDuPanier(id) {
+  delete panier[id];
+  mettreAJourProduitUI(id);
+  afficherPanier();
+}
+
+function mettreAJourProduitUI(id) {
+  const btnAjouter = document.getElementById(`btnAjouter_${id}`);
+  const btnQty     = document.getElementById(`btnQty_${id}`);
+  const qtySpan    = document.getElementById(`qty_${id}`);
+  const imgWrap    = document.getElementById(`img_${id}`);
+  if (!btnAjouter) return;
+  if (panier[id]) {
+    btnAjouter.style.display = 'none';
+    btnQty.classList.add('visible');
+    qtySpan.textContent = panier[id];
+    imgWrap.classList.add('selectionne');
+  } else {
+    btnAjouter.style.display = '';
+    btnQty.classList.remove('visible');
+    imgWrap.classList.remove('selectionne');
+  }
+}
+
+function afficherPanier() {
+  const ids      = Object.keys(panier);
+  const totalQty = ids.reduce((s, k) => s + panier[k], 0);
+  document.getElementById('nbArticles').textContent = totalQty;
+
+  if (ids.length === 0) {
+    document.getElementById('panierVide').style.display    = '';
+    document.getElementById('contenuPanier').style.display = 'none';
+    return;
+  }
+
+  document.getElementById('panierVide').style.display    = 'none';
+  document.getElementById('contenuPanier').style.display = '';
+
+  let total = 0;
+  document.getElementById('listePanier').innerHTML = ids.map(id => {
+    const p        = PRODUITS.find(x => x.id == id);
+    const sousTotal = p.prix * panier[id];
+    total += sousTotal;
+    return `
+      <div class="article-panier">
+        <div>
+          <p class="article-nom">${p.nom}</p>
+          <div class="article-sub">
+            <span class="article-qty">${panier[id]}x</span>
+            <span class="article-unit">@ ${formaterPrix(p.prix)}</span>
+            <span class="article-total">${formaterPrix(sousTotal)}</span>
+          </div>
+        </div>
+        <button class="btn-supprimer" onclick="supprimerDuPanier(${id})" aria-label="Supprimer">
+          <svg width="10" height="10" fill="none"><path d="m8.375.625-3.5 3.5-3.5-3.5-.75.75 3.5 3.5-3.5 3.5.75.75 3.5-3.5 3.5 3.5.75-.75-3.5-3.5 3.5-3.5-.75-.75Z" fill="#CAAFA7"/></svg>
+        </button>
+      </div>`;
+  }).join('');
+
+  document.getElementById('totalCommande').textContent = formaterPrix(total);
+}
+
+function afficherModal() {
+  const ids = Object.keys(panier);
+  if (ids.length === 0) return;
+
+  let total = 0;
+  const lignes = ids.map(id => {
+    const p        = PRODUITS.find(x => x.id == id);
+    const sousTotal = p.prix * panier[id];
+    total += sousTotal;
+    return `
+      <div class="modal-article">
+        <div class="modal-gauche">
+          <img src="${p.image}" alt="${p.nom}">
+          <div>
+            <p class="modal-article-nom">${p.nom}</p>
+            <p class="modal-article-sub">
+              <span class="modal-article-qty">${panier[id]}x</span>
+              <span class="modal-article-prix">@ ${formaterPrix(p.prix)}</span>
+            </p>
+          </div>
+        </div>
+        <span class="modal-article-total">${formaterPrix(sousTotal)}</span>
+      </div>`;
+  }).join('');
+
+  document.getElementById('modalArticles').innerHTML = lignes + `
+    <div class="modal-total">
+      <span class="modal-total-label">Total Commande</span>
+      <span class="modal-total-montant">${formaterPrix(total)}</span>
+    </div>`;
+
+  document.getElementById('fondModal').classList.add('visible');
+}
+
+function nouvelleCommande() {
+  panier = {};
+  document.getElementById('fondModal').classList.remove('visible');
+  afficherProduits();
+  afficherPanier();
+}
+
+document.getElementById('fondModal').addEventListener('click', function(e) {
+  if (e.target === this) this.classList.remove('visible');
+});
+
+afficherProduits();
+afficherPanier();
+</script>
+</body>
+</html>
+
